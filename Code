@@ -1,0 +1,92 @@
+#include <ESP32Servo.h>
+
+Servo horizontalServo;
+Servo verticalServo;
+
+#define LDR_TL 34
+#define LDR_TR 35
+#define LDR_BL 32
+#define LDR_BR 33
+
+#define HORIZONTAL_SERVO 18
+#define VERTICAL_SERVO 19
+
+int horizontalPosition = 90;
+int verticalPosition = 90;
+
+int tolerance = 100;
+int stepSize = 1;
+
+int readSensor(int pin) {
+  return analogRead(pin);
+}
+
+void setup() {
+  Serial.begin(115200);
+
+  analogReadResolution(12);
+
+  horizontalServo.setPeriodHertz(50);
+  verticalServo.setPeriodHertz(50);
+
+  horizontalServo.attach(HORIZONTAL_SERVO, 500, 2400);
+  verticalServo.attach(VERTICAL_SERVO, 500, 2400);
+
+  horizontalServo.write(horizontalPosition);
+  verticalServo.write(verticalPosition);
+}
+
+void loop() {
+
+  int topLeft = readSensor(LDR_TL);
+  int topRight = readSensor(LDR_TR);
+  int bottomLeft = readSensor(LDR_BL);
+  int bottomRight = readSensor(LDR_BR);
+
+  int topAverage = (topLeft + topRight) / 2;
+  int bottomAverage = (bottomLeft + bottomRight) / 2;
+
+  int leftAverage = (topLeft + bottomLeft) / 2;
+  int rightAverage = (topRight + bottomRight) / 2;
+
+  int horizontalDifference = leftAverage - rightAverage;
+  int verticalDifference = topAverage - bottomAverage;
+
+  if (abs(horizontalDifference) > tolerance) {
+
+    if (horizontalDifference > 0) {
+      horizontalPosition += stepSize;
+    } else {
+      horizontalPosition -= stepSize;
+    }
+  }
+
+  if (abs(verticalDifference) > tolerance) {
+
+    if (verticalDifference > 0) {
+      verticalPosition += stepSize;
+    } else {
+      verticalPosition -= stepSize;
+    }
+  }
+
+  horizontalPosition = constrain(horizontalPosition, 0, 180);
+  verticalPosition = constrain(verticalPosition, 0, 180);
+
+  horizontalServo.write(horizontalPosition);
+  verticalServo.write(verticalPosition);
+
+  Serial.print("TL: ");
+  Serial.print(topLeft);
+
+  Serial.print(" TR: ");
+  Serial.print(topRight);
+
+  Serial.print(" BL: ");
+  Serial.print(bottomLeft);
+
+  Serial.print(" BR: ");
+  Serial.println(bottomRight);
+
+  delay(100);
+}
